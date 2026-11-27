@@ -835,3 +835,95 @@ def test_location_environment_and_auto_email_timer(stub, monkeypatch):
     evening = dt.datetime(2026, 11, 27, 19, 0, tzinfo=engine.IST)
     assert app.process_scheduled_emails(evening) == 1
     assert marked[-1][2] == "rule-evening"
+
+
+def test_email_report_brevo_https_and_scheduler(monkeypatch, stub):
+    import datetime as dt
+    import requests
+    from saans import engine
+    from saans.sheets_store import SheetsStore
+
+    sent_calls = []
+
+    class DummyResp:
+        def __init__(self, status_code=201, data=None):
+            self.status_code = status_code
+            self._data = data or {"messageId": "<msg-1@brevo>"}
+
+        def json(self):
+            return self._data
+
+    def fake_post(url, json=None, headers=None, timeout=None):
+        sent_calls.append({"url": url, "json": json, "headers": headers})
+        return DummyResp(201)
+
+    monkeypatch.setattr(requests, "post", fake_post)
+
+    # Even when SMTP_HOST is set, Brevo HTTPS API takes priority so Render free tier works
+    cfg = Config(
+        openaq_key="k",
+        brevo_api_key="xkeysib-test-123",
+        brevo_sender_email="Saans App <verified@gmail.com>",
+        smtp_host="smtp.gmail.com",
+        smtp_port=587,
+    )
+    svc = AirService(cfg, now_fn=lambda: NOW.astimezone(providers.utcnow().tzinfo))
+
+    class BrevoTimerStore(SheetsStore):
+        @property
+        def configured(self):
+            return True
+
+        def list_auto_email_users(self):
+            return [{
+                "user": {"id": "u-b1", "email": "aarav.sharma@gmail.com", "name": "Aarav", "picture": ""},
+                "account": {
+                    "display_name": "Aarav",
+                    "home_city": "Delhi",
+                    "alert_aqi": 100,
+                    "email_rules": [{
+                        "rule_id": "r-brevo",
+                        "label": "Spike Watch",
+                        "enabled": True,
+                        "condition": "aqi_above",
+                        "alert_aqi": 100,
+                        "location_id": "",
+                        "last_sent_at": "",
+                    }],
+                },
+            }]
+
+        def list_profiles(self, uid):
+            return []
+
+        def mark_auto_email_sent(self, user_id, sent_iso, rule_id=None):
+            pass
+
+    app = create_app(cfg, air_service=svc, sheets_store=BrevoTimerStore())
+    client = app.test_client()
+
+    # /api/config advertises email capability when BREVO_API_KEY is configured
+    assert client.get("/api/config").get_json()["services"]["smtp"] is True
+
+    r = client.post("/api/email-report", json={
+        "email": "rohan.patel@gmail.com",
+        "location": {"city": "delhi"},
+        "profile": {"members": [], "commute": {"mode": "car", "km": 10, "days": 5}, "home": {"room_sqft": 160, "ceiling_ft": 9, "purifier_cadr_cfm": 0}, "lang": "en"},
+    })
+    assert r.status_code == 200
+    body = r.get_json()
+    assert body["sent"] is True and body["method"] == "brevo"
+    assert sent_calls[0]["url"] == "https://api.brevo.com/v3/smtp/email"
+    assert sent_calls[0]["headers"]["api-key"] == "xkeysib-test-123"
+    assert sent_calls[0]["json"]["sender"]["email"] == "verified@gmail.com"
+    assert sent_calls[0]["json"]["to"] == [{"email": "rohan.patel@gmail.com"}]
+
+    # Scheduled auto-email timer also delivers through Brevo HTTPS API
+    assert app.process_scheduled_emails(dt.datetime(2026, 11, 27, 9, 0, tzinfo=engine.IST)) == 1
+    assert len(sent_calls) == 2 and sent_calls[1]["json"]["to"] == [{"email": "aarav.sharma@gmail.com"}]
+
+    # 401 from Brevo surfaces clean 502 error without leaking API key
+    monkeypatch.setattr(requests, "post", lambda *a, **k: DummyResp(401, {"message": "Key not found"}))
+    r_err = client.post("/api/email-report", json={"email": "rohan.patel@gmail.com", "location": {"city": "delhi"}})
+    assert r_err.status_code == 502
+    assert "xkeysib-test-123" not in r_err.get_data(as_text=True)
