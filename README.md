@@ -140,7 +140,8 @@ You can run **Saans immediately with zero API keys** (it falls back to free Open
 | `GOOGLE_SHEET_ID` | Optional | Spreadsheet ID from `https://docs.google.com/spreadsheets/d/<ID>/edit` |
 | `GOOGLE_SERVICE_ACCOUNT_FILE` | Optional | Path to service account JSON key (default `google-service-account.json`) or inline `GOOGLE_SERVICE_ACCOUNT_JSON` |
 | `FLASK_SECRET_KEY` | Optional | Random secret string for signed login session cookies |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | Optional | Enables 1-click & automated timer emails (e.g., `smtp.gmail.com` port `587` with a 16-char Gmail App Password) |
+| `BREVO_API_KEY`, `BREVO_SENDER_EMAIL` | Optional (free) | [Brevo](https://www.brevo.com) HTTPS email API (300/day free, works on Render free tier where SMTP ports 465/587 are blocked) |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | Optional | Local/paid-host SMTP fallback (e.g., `smtp.gmail.com` port `587` with a 16-char Gmail App Password) |
 
 <details>
 <summary><strong>Google Sign-In & Google Sheets Setup Guide</strong></summary>
