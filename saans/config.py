@@ -26,6 +26,8 @@ class Config:
     smtp_user: str = ""
     smtp_pass: str = ""
     smtp_from: str = ""
+    brevo_api_key: str = ""
+    brevo_sender_email: str = ""
     google_client_id: str = ""
     google_sheet_id: str = ""
     google_service_account_file: str = ""
@@ -58,6 +60,8 @@ class Config:
             smtp_user=os.environ.get("SMTP_USER", "").strip(),
             smtp_pass=os.environ.get("SMTP_PASS", "").strip(),
             smtp_from=os.environ.get("SMTP_FROM", "").strip(),
+            brevo_api_key=os.environ.get("BREVO_API_KEY", "").strip(),
+            brevo_sender_email=os.environ.get("BREVO_SENDER_EMAIL", "").strip(),
             google_client_id=os.environ.get("GOOGLE_CLIENT_ID", "").strip(),
             google_sheet_id=os.environ.get("GOOGLE_SHEET_ID", "").strip(),
             google_service_account_file=os.environ.get("GOOGLE_SERVICE_ACCOUNT_FILE", "").strip(),
