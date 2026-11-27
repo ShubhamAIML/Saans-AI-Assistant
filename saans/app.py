@@ -11,8 +11,10 @@ import smtplib
 import ssl
 import threading
 from email.message import EmailMessage
+from email.utils import parseaddr
 from urllib.parse import quote
 
+import requests
 from flask import Flask, jsonify, render_template, request, session
 
 from . import engine, narrative, net
@@ -260,7 +262,7 @@ def create_app(config: Config | None = None, air_service: AirService | None = No
             members=list(engine.MEMBERS),
             commute_modes=[{"id": k, "label": v[0], "g_per_km": v[1]} for k, v in engine.COMMUTE.items()],
             services={"gemini": bool(cfg.gemini_key), "openaq": bool(cfg.openaq_key),
-                      "cpcb": bool(cfg.data_gov_key), "smtp": bool(cfg.smtp_host)},
+                      "cpcb": bool(cfg.data_gov_key), "smtp": bool(cfg.brevo_api_key or cfg.smtp_host)},
             google={"auth_enabled": bool(cfg.google_client_id),
                     "sheets_enabled": bool(store.configured),
                     "client_id": cfg.google_client_id},
@@ -516,7 +518,7 @@ def create_app(config: Config | None = None, air_service: AirService | None = No
             gmail_base = local_part.split("+", 1)[0]
             if not (6 <= len(gmail_base) <= 30) or not re.match(r"^[A-Za-z0-9.]+$", gmail_base):
                 raise ValidationError("Invalid Gmail address: username must be 6–30 characters using only letters, numbers, or dots.")
-        dom_err = _validate_email_domain(domain_part, strict_null_mx=bool(cfg.smtp_host))
+        dom_err = _validate_email_domain(domain_part, strict_null_mx=bool(cfg.brevo_api_key or cfg.smtp_host))
         if dom_err:
             raise ValidationError(dom_err)
         blocked = _throttle()
@@ -525,10 +527,10 @@ def create_app(config: Config | None = None, air_service: AirService | None = No
         air, _profile, plan, name, account = _context(data)
         subject, body_text, html_body = _compose_detailed_email(air, plan, name, account)
 
-        if cfg.smtp_host:
+        if cfg.brevo_api_key or cfg.smtp_host:
             try:
-                _send_smtp_message(to_email, subject, body_text, html_body)
-                return jsonify(sent=True, method="smtp", to=to_email)
+                method = _deliver_email(to_email, subject, body_text, html_body)
+                return jsonify(sent=True, method=method, to=to_email)
             except smtplib.SMTPRecipientsRefused:
                 log.warning("SMTP recipient refused for domain %s", domain_part)
                 return jsonify(
@@ -547,6 +549,8 @@ def create_app(config: Config | None = None, air_service: AirService | None = No
                     error="email_auth_failed",
                     message="SMTP login failed. Check SMTP_USER and App Password in .env.",
                 ), 502
+            except UpstreamError as exc:
+                return jsonify(error="email_failed", message=str(exc)), (400 if exc.status == 400 else 502)
             except Exception as exc:
                 log.warning("SMTP send failed: %s", type(exc).__name__)
                 return jsonify(error="email_failed", message="Could not send email via SMTP right now. Check SMTP_HOST/SMTP_PORT in .env."), 502
@@ -711,6 +715,53 @@ def create_app(config: Config | None = None, air_service: AirService | None = No
                 if cfg.smtp_user and cfg.smtp_pass:
                     srv.login(cfg.smtp_user, cfg.smtp_pass)
                 srv.send_message(msg)
+
+    def _send_brevo_email(to_email: str, subject: str, html_body: str) -> None:
+        raw_sender = cfg.brevo_sender_email or cfg.smtp_from or cfg.smtp_user or ""
+        sender_name, sender_addr = parseaddr(raw_sender)
+        sender_addr = (sender_addr or raw_sender).strip()
+        if not sender_addr or "@" not in sender_addr:
+            raise UpstreamError("Set BREVO_SENDER_EMAIL (or SMTP_USER) to a verified Brevo sender email.", status=400)
+        payload = {
+            "sender": {"name": sender_name or "Saans Air Assistant", "email": sender_addr},
+            "to": [{"email": to_email}],
+            "subject": subject,
+            "htmlContent": html_body,
+        }
+        try:
+            resp = requests.post(
+                "https://api.brevo.com/v3/smtp/email",
+                json=payload,
+                headers={
+                    "api-key": cfg.brevo_api_key,
+                    "accept": "application/json",
+                    "content-type": "application/json",
+                },
+                timeout=12,
+            )
+        except requests.RequestException as exc:
+            log.warning("Brevo HTTPS send failed: %s", type(exc).__name__)
+            raise UpstreamError("Could not reach Brevo email API right now.", status=502) from None
+        if resp.status_code >= 400:
+            detail = ""
+            try:
+                detail = str((resp.json() or {}).get("message") or "").strip()
+            except ValueError:
+                detail = ""
+            log.warning("Brevo HTTP %s: %s", resp.status_code, detail[:120])
+            if resp.status_code in (401, 403):
+                raise UpstreamError("Brevo API authentication failed. Check BREVO_API_KEY and verified sender email.", status=502)
+            if resp.status_code == 400:
+                raise UpstreamError(detail or "Brevo rejected this email request. Verify sender and recipient addresses.", status=400)
+            raise UpstreamError(f"Brevo email service returned HTTP {resp.status_code}.", status=502)
+
+    def _deliver_email(to_email: str, subject: str, body_text: str, html_body: str) -> str:
+        # Prefer HTTPS API when configured so Render free tier (which blocks SMTP ports 465/587) works out of the box
+        if cfg.brevo_api_key:
+            _send_brevo_email(to_email, subject, html_body)
+            return "brevo"
+        _send_smtp_message(to_email, subject, body_text, html_body)
+        return "smtp"
 
     # ------------------------------------------------------------------ Google Sign-In & Sheets profiles
     def _current_user() -> dict | None:
@@ -981,19 +1032,19 @@ def create_app(config: Config | None = None, air_service: AirService | None = No
 
                 subject, body_text, html_body = _compose_detailed_email(air, plan, name, acc)
                 try:
-                    _send_smtp_message(to_email, subject, body_text, html_body)
+                    _deliver_email(to_email, subject, body_text, html_body)
                     try:
                         store.mark_auto_email_sent(u["id"], now_ist.isoformat(), rule_id=rl.get("rule_id"))
                     except TypeError:
                         store.mark_auto_email_sent(u["id"], now_ist.isoformat())
                     sent_count += 1
                 except Exception as exc:
-                    log.warning("Auto-email SMTP send failed for %s: %s", u["id"], type(exc).__name__)
+                    log.warning("Auto-email delivery failed for %s: %s", u["id"], type(exc).__name__)
         return sent_count
 
     app.process_scheduled_emails = process_scheduled_emails
 
-    if cfg.smtp_host and store.configured and not os.environ.get("PYTEST_CURRENT_TEST"):
+    if (cfg.brevo_api_key or cfg.smtp_host) and store.configured and not os.environ.get("PYTEST_CURRENT_TEST"):
         def _auto_mail_loop():
             while True:
                 try:
