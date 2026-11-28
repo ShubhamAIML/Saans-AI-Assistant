@@ -1,5 +1,5 @@
 // Service Worker for Saans Air Quality Assistant
-const CACHE_NAME = 'saans-cache-v27';
+const CACHE_NAME = 'saans-cache-v29';
 const ASSETS_TO_CACHE = [
   '/',
   '/static/favicon.svg',
