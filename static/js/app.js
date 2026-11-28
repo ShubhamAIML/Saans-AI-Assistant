@@ -2291,11 +2291,24 @@ function pickCity(id) {
 function renderSources() {
   const sv = state.cfg.services;
   const row = (name, text, on) => h("li", {}, h("b", { text: name }), h("span", { class: "state", text: on === true ? "connected" : on === false ? "key not set" : "" }), h("p", { text }));
+  const sv = state.cfg?.services || {};
+  const gg = state.cfg?.google || {};
+  const row = (name, text, on, onLabel = "connected") => h("li", {},
+    h("div", { class: "src-head" },
+      h("b", { text: name }),
+      h("span", { class: `state${on === true ? " is-on" : ""}`, text: on === true ? onLabel : on === false ? "key not set" : "" })),
+    h("p", { text }));
   fill(byId("sources"),
     row("OpenAQ ground monitors", "Aggregates CPCB and partner reference monitors. Tried first for current PM2.5 and PM10. Needs a free API key.", sv.openaq),
     row("CPCB real-time AQI via data.gov.in", "Official station averages for Indian cities. Used if OpenAQ has nothing fresh. Needs a free data.gov.in key.", sv.cpcb),
     row("Open-Meteo with Copernicus CAMS", "Atmospheric model: hourly forecast, NO₂, O₃ and a labelled fallback for current values. No key needed.", true),
     row("Google Gemini", "Writes the explanations, translations and chat answers from the engine's facts.", sv.gemini));
+    row("OpenAQ ground monitors", "Aggregates CPCB and partner reference monitors (~30 km radius). Tried first for live PM2.5 and PM10.", sv.openaq),
+    row("CPCB real-time AQI via data.gov.in", "Official Indian monitoring station averages. Used automatically if OpenAQ has no fresh reading.", sv.cpcb),
+    row("Open-Meteo CAMS + MET Norway Weather", "Atmospheric model for 36-hour PM2.5 forecast, gases (NO₂, O₃, SO₂, CO), plus resilient weather telemetry.", true, "always on"),
+    row("Google Gemini AI", "Crafts clear bilingual explanations, safety rationales, and Ask Saans chat answers strictly from verified facts.", sv.gemini),
+    row("Google Sign-In & Google Sheets", "Stores user profiles, multi-location environments, and email alert rules securely in your spreadsheet.", Boolean(gg.auth_enabled && gg.sheets_enabled)),
+    row("Direct Email Delivery (Brevo / SMTP)", "Sends 1-click and automated scheduled air quality reports via HTTPS API or SMTP.", Boolean(sv.smtp)));
 }
 
 /* ------------------------------------------------------------------ routing + language */
@@ -2513,11 +2526,19 @@ async function init() {
           shape: "pill",
           text: "signin_with",
         };
+        const isMobile = window.matchMedia("(max-width: 640px)").matches;
+        const themeVal = document.documentElement.dataset.theme === "dark" ? "filled_black" : "outline";
+        const btnOpts = isMobile
+          ? { type: "icon", theme: themeVal, size: "medium", shape: "circle" }
+          : { type: "standard", theme: themeVal, size: "medium", shape: "pill", text: "signin_with" };
         fill(gWrap);
         window.google.accounts.id.renderButton(gWrap, btnOpts);
         if (pgWrap) {
           fill(pgWrap);
           window.google.accounts.id.renderButton(pgWrap, { ...btnOpts, size: "large" });
+          window.google.accounts.id.renderButton(pgWrap, {
+            type: "standard", theme: themeVal, size: "large", shape: "pill", text: "signin_with",
+          });
         }
         renderAuthUI();
         return;
