@@ -730,12 +730,13 @@ function setBusy(on, ai) {
   b.textContent = on && ai ? t.buildingPlan : t.buildPlan;
 }
 
-function setLocationUpdating(on, message) {
+function setLocationUpdating(on, message, { mode = "air" } = {}) {
   const hero = byId("hero");
   const ind = byId("loc-indicator");
   const indText = byId("loc-indicator-text");
   const loader = byId("air-loader");
   const loaderTitle = byId("air-loader-title");
+  const loaderSub = byId("air-loader-sub");
   const layoutEl = byId("main-layout");
   const geoText = byId("geo-text");
   const t = I18N[state.lang] || I18N.en;
@@ -747,14 +748,19 @@ function setLocationUpdating(on, message) {
     }
     if (layoutEl) layoutEl.hidden = true;
     if (loader) {
-      if (loaderTitle && message) loaderTitle.textContent = message;
+      if (loaderTitle) loaderTitle.textContent = message || (mode === "locating" ? t.locating : (t.updating || "Fetching live air quality…"));
+      if (loaderSub) {
+        loaderSub.textContent = mode === "locating"
+          ? "Pinpointing your coordinates & nearest Indian monitors"
+          : "Syncing live ground sensors, 36h forecast & local weather";
+      }
       loader.hidden = false;
     }
     if (ind) {
       if (indText && message) indText.textContent = message;
       ind.hidden = true;
     }
-    if (geoText) geoText.textContent = t.locating;
+    if (geoText) geoText.textContent = mode === "locating" ? t.locating : t.useLocation;
   } else {
     if (hero) hero.classList.remove("is-updating", "is-fetching");
     if (loader) loader.hidden = true;
@@ -791,19 +797,25 @@ function clearSkeleton() {
   document.querySelectorAll("[data-skeleton='1']").forEach((el) => el.remove());
 }
 
-async function load({ ai, message, refresh = true, background = false } = {}) {
+async function load({ ai, message, refresh = true, background = false, planOnly = false } = {}) {
   if (!state.loc) return;
   const layoutEl = byId("main-layout");
+  const resultsEl = byId("results");
   const seq = ++state.seq;
   const rBtn = byId("refresh-btn");
   if ((refresh || background) && rBtn) {
     rBtn.classList.add("is-refreshing");
     rBtn.disabled = true;
   }
+  const usePlanOnly = Boolean(planOnly && state.air);
   if (!background) {
     setBusy(true, ai);
-    setLocationUpdating(true, message || I18N[state.lang]?.updating || "Fetching live air quality…");
     hideError();
+    if (usePlanOnly) {
+      if (resultsEl) resultsEl.classList.add("is-plan-updating");
+    } else {
+      setLocationUpdating(true, message || I18N[state.lang]?.updating || "Fetching live air quality…", { mode: "air" });
+    }
   }
   try {
     const data = await post("/api/plan", { location: state.loc, profile: readProfile(), ai, refresh });
@@ -812,7 +824,7 @@ async function load({ ai, message, refresh = true, background = false } = {}) {
     const prevAqi = state.air?.current?.naqi?.value;
     Object.assign(state, { air: data.air, plan: data.plan, ai: data.ai, lastAirAt: Date.now() });
     clearSkeleton();
-    renderAll();
+    renderAll({ skipHeroReveal: usePlanOnly });
     if (!background && state.user && state.savedProfiles.length) {
       maybeApplyProfileForLocation(state.loc, data.air);
     }
@@ -848,6 +860,7 @@ async function load({ ai, message, refresh = true, background = false } = {}) {
     if (seq === state.seq) {
       if (!background) {
         setBusy(false, ai);
+        if (resultsEl) resultsEl.classList.remove("is-plan-updating");
         setLocationUpdating(false);
       }
       if (rBtn) {
@@ -917,16 +930,21 @@ function renderPersonalSuggestions(plan) {
   sec.classList.remove("is-visible");
 }
 
-function renderAll() {
+function renderAll({ skipHeroReveal = false } = {}) {
   const { air, plan } = state;
   const hero = byId("hero");
   const loader = byId("air-loader");
   const layoutEl = byId("main-layout");
+  const resultsEl = byId("results");
   if (loader) loader.hidden = true;
+  if (resultsEl) resultsEl.classList.remove("is-plan-updating");
   if (hero) {
-    hero.classList.remove("is-fetching", "is-updating", "is-revealed");
-    void hero.offsetWidth;
-    hero.classList.add("is-revealed");
+    hero.classList.remove("is-fetching", "is-updating");
+    if (!skipHeroReveal) {
+      hero.classList.remove("is-revealed");
+      void hero.offsetWidth;
+      hero.classList.add("is-revealed");
+    }
   }
   if (layoutEl) layoutEl.hidden = false;
   for (const id of ["sec-email", "sec-verdicts", "sec-forecast", "sec-daily", "sec-indoor", "sec-sustain", "sec-trail"]) {
@@ -1343,7 +1361,35 @@ function renderSavedProfiles() {
   }
   renderSidebarPersonalSummary();
 
-  if (!guestBox || !authPanel || !chipsEl) return;
+  const heroSw = byId("hero-profile-switcher");
+  const heroChips = byId("hero-profile-chips");
+  if (heroSw && heroChips) {
+    if (!state.user) {
+      heroSw.hidden = true;
+    } else {
+      heroSw.hidden = false;
+      if (!state.savedProfiles.length) {
+        fill(heroChips, h("a", {
+          href: "#profile",
+          class: "hero-prof-chip",
+          text: "+ Add your first saved location",
+        }));
+      } else {
+        fill(heroChips, state.savedProfiles.map((sp) => {
+          const cityShort = (sp.location?.name || "").split(",")[0].trim() || "Saved";
+          const isAct = sp.profile_id === state.activeProfileId;
+          return h("button", {
+            type: "button",
+            class: `hero-prof-chip${isAct ? " is-active" : ""}`,
+            text: `${sp.label} · ${cityShort}`,
+            onclick: () => activateSavedProfile(sp),
+          });
+        }));
+      }
+    }
+  }
+
+  if (!guestBox || !authPanel) return;
 
   if (!state.user) {
     guestBox.hidden = false;
@@ -1351,21 +1397,23 @@ function renderSavedProfiles() {
     return;
   }
   guestBox.hidden = true;
-  authPanel.hidden = false;
+  authPanel.hidden = !byId("sheet-msg")?.textContent;
 
-  if (!state.savedProfiles.length) {
-    fill(chipsEl, h("span", { class: "fine", text: "No saved profiles yet. Add places in Profile Dashboard." }));
-  } else {
-    fill(chipsEl, state.savedProfiles.map((sp) => {
-      const cityShort = (sp.location?.name || "").split(",")[0].trim() || "Saved place";
-      const isAct = sp.profile_id === state.activeProfileId;
-      return h("button", {
-        type: "button",
-        class: `saved-chip${isAct ? " is-active" : ""}`,
-        text: `${sp.label} · ${cityShort}`,
-        onclick: () => activateSavedProfile(sp)
-      });
-    }));
+  if (chipsEl) {
+    if (!state.savedProfiles.length) {
+      fill(chipsEl, h("span", { class: "fine", text: "No saved profiles yet. Add places in Profile Dashboard." }));
+    } else {
+      fill(chipsEl, state.savedProfiles.map((sp) => {
+        const cityShort = (sp.location?.name || "").split(",")[0].trim() || "Saved place";
+        const isAct = sp.profile_id === state.activeProfileId;
+        return h("button", {
+          type: "button",
+          class: `saved-chip${isAct ? " is-active" : ""}`,
+          text: `${sp.label} · ${cityShort}`,
+          onclick: () => activateSavedProfile(sp)
+        });
+      }));
+    }
   }
 }
 
@@ -1464,6 +1512,8 @@ function maybeApplyProfileForLocation(loc, air, forceApply = false) {
 
 function setSheetMsg(text, ok = true) {
   const el = byId("sheet-msg");
+  const panel = byId("auth-profiles-panel");
+  if (panel && state.user) panel.hidden = !text;
   if (!el) return;
   el.textContent = text;
   el.className = `fine sheet-msg ${text ? (ok ? "is-ok" : "is-err") : ""}`;
@@ -2455,7 +2505,7 @@ async function init() {
     state.lang = b.dataset.lang;
     $$(".seg button").forEach((x) => x.setAttribute("aria-checked", String(x === b)));
     applyLanguage(state.lang);
-    if (state.plan) load({ ai: true, message: I18N[state.lang]?.updating || "Updating language…" });
+    if (state.plan) load({ ai: true, refresh: false, planOnly: true, message: I18N[state.lang]?.updating || "Updating language…" });
   }));
   window.addEventListener("hashchange", () => {
     $(".top")?.classList.remove("is-hidden");
@@ -2820,7 +2870,7 @@ async function init() {
       if (vEl && !state.air) vEl.textContent = "Requesting your location…";
       if (sEl && !state.air) sEl.textContent = "Please allow location permission (or search any Indian city above) to load air quality and your household plan.";
     }
-    setLocationUpdating(true, t.locating);
+    setLocationUpdating(true, t.locating, { mode: "locating" });
     if (!navigator.geolocation || !window.isSecureContext) {
       tryIpFallback(isAuto);
       return;
@@ -2853,7 +2903,7 @@ async function init() {
     box.hidden = !err; box.textContent = err;
     if (err) return;
     if (isNarrow()) { byId("setup").open = false; byId("results").scrollIntoView({ behavior: "smooth" }); }
-    load({ ai: true });
+    load({ ai: true, refresh: !state.air, planOnly: Boolean(state.air) });
   });
 
   byId("chat-form").addEventListener("submit", (e) => { e.preventDefault(); ask(byId("chat-q").value); });
