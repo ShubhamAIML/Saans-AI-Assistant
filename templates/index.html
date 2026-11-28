@@ -8,12 +8,12 @@
   <meta name="theme-color" content="#E7ECEE">
   <link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
   <link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}" type="image/svg+xml">
-  <script src="{{ url_for('static', filename='js/theme.js', v='38') }}"></script>
+  <script src="{{ url_for('static', filename='js/theme.js', v='40') }}"></script>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;600&family=Young+Serif&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css', v='38') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css', v='40') }}">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -138,17 +138,23 @@
         </div>
         <div id="air-loader" class="air-loader" role="status" aria-live="polite">
           <div class="air-loader-orb" aria-hidden="true">
+            <span class="air-loader-halo"></span>
+            <span class="air-loader-radar"></span>
             <span class="air-loader-ring is-outer"></span>
             <span class="air-loader-ring is-inner"></span>
-            <span class="air-loader-core"></span>
+            <span class="air-loader-sat is-a"></span>
+            <span class="air-loader-sat is-b"></span>
+            <span class="air-loader-core">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+            </span>
           </div>
           <p id="air-loader-title" class="air-loader-title">Detecting your location…</p>
           <p id="air-loader-sub" class="air-loader-sub">Fetching live ground monitors, 36h forecast &amp; local weather</p>
           <div class="air-loader-bar" aria-hidden="true"><span></span></div>
           <div class="air-loader-steps" aria-hidden="true">
-            <span>Ground Sensors</span>
-            <span>CAMS 36h Model</span>
-            <span>Weather &amp; Plan</span>
+            <span class="is-step-1"><i class="step-dot"></i>Location</span>
+            <span class="is-step-2"><i class="step-dot"></i>Ground Sensors</span>
+            <span class="is-step-3"><i class="step-dot"></i>Forecast &amp; Weather</span>
           </div>
         </div>
       </div>
@@ -157,6 +163,14 @@
     <div id="error" class="error" role="alert" hidden></div>
 
     <div class="layout" id="main-layout" hidden>
+      <div id="hero-profile-switcher" class="hero-profile-switcher" hidden>
+        <span class="hero-prof-label">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+          <span>Places</span>
+        </span>
+        <div id="hero-profile-chips" class="hero-profile-chips" role="group" aria-label="Switch saved location profile"></div>
+        <a href="#profile" id="hero-prof-manage" class="hero-prof-manage" title="Manage saved location profiles">Edit</a>
+      </div>
       <aside class="side" id="side" aria-label="Household sidebar">
         <details class="setup" id="setup" open>
           <summary>Your household</summary>
@@ -166,13 +180,6 @@
                 <p id="guest-sync-text" class="hint">Showing general plan. Sign in with Google to manage your profile dashboard & sync places in Google Sheets.</p>
               </div>
               <div id="auth-profiles-panel" class="auth-profiles-panel" hidden>
-                <div class="saved-head">
-                  <span class="examples-label" id="saved-loc-heading">Switch saved profile</span>
-                  <div class="saved-head-actions">
-                    <a href="#profile" id="open-profile-dashboard" class="saved-dash-link">Manage in Profile →</a>
-                  </div>
-                </div>
-                <div id="saved-profile-chips" class="saved-profile-chips"></div>
                 <p id="sheet-msg" class="fine sheet-msg" role="status"></p>
               </div>
             </div>
@@ -832,6 +839,6 @@
 
 <div id="toast" class="sr-only" role="status" aria-live="polite"></div>
 <div id="toast-region" class="toast-region" aria-live="polite" aria-atomic="true"></div>
-<script type="module" src="{{ url_for('static', filename='js/app.js', v='38') }}"></script>
+<script type="module" src="{{ url_for('static', filename='js/app.js', v='40') }}"></script>
 </body>
 </html>
