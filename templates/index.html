@@ -8,12 +8,12 @@
   <meta name="theme-color" content="#E7ECEE">
   <link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
   <link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}" type="image/svg+xml">
-  <script src="{{ url_for('static', filename='js/theme.js', v='37') }}"></script>
+  <script src="{{ url_for('static', filename='js/theme.js', v='38') }}"></script>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;600&family=Young+Serif&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css', v='37') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css', v='38') }}">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -60,7 +60,7 @@
 <main id="main">
   <!-- ============================ MY AIR ============================ -->
   <section id="view-air" class="view" aria-labelledby="verdict">
-    <div class="hero" id="hero" data-level="2">
+    <div class="hero is-fetching" id="hero" data-level="2">
       <div id="sky-fx" class="sky-fx" aria-hidden="true"></div>
       <canvas id="air-particles" class="particles-canvas" aria-hidden="true"></canvas>
       <div id="loc-indicator" class="loc-indicator" hidden>
@@ -136,8 +136,25 @@
           </figure>
           <div id="weather-strip" class="weather-strip" aria-label="Current weather conditions"></div>
         </div>
+        <div id="air-loader" class="air-loader" role="status" aria-live="polite">
+          <div class="air-loader-orb" aria-hidden="true">
+            <span class="air-loader-ring is-outer"></span>
+            <span class="air-loader-ring is-inner"></span>
+            <span class="air-loader-core"></span>
+          </div>
+          <p id="air-loader-title" class="air-loader-title">Detecting your location…</p>
+          <p id="air-loader-sub" class="air-loader-sub">Fetching live ground monitors, 36h forecast &amp; local weather</p>
+          <div class="air-loader-bar" aria-hidden="true"><span></span></div>
+          <div class="air-loader-steps" aria-hidden="true">
+            <span>Ground Sensors</span>
+            <span>CAMS 36h Model</span>
+            <span>Weather &amp; Plan</span>
+          </div>
+        </div>
       </div>
     </div>
+
+    <div id="error" class="error" role="alert" hidden></div>
 
     <div class="layout" id="main-layout" hidden>
       <aside class="side" id="side" aria-label="Household sidebar">
@@ -296,8 +313,6 @@
           </div>
           <p id="disclaimer" class="fine"></p>
         </section>
-
-        <div id="error" class="error" role="alert" hidden></div>
       </div>
     </div>
   </section>
@@ -817,6 +832,6 @@
 
 <div id="toast" class="sr-only" role="status" aria-live="polite"></div>
 <div id="toast-region" class="toast-region" aria-live="polite" aria-atomic="true"></div>
-<script type="module" src="{{ url_for('static', filename='js/app.js', v='37') }}"></script>
+<script type="module" src="{{ url_for('static', filename='js/app.js', v='38') }}"></script>
 </body>
 </html>
