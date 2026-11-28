@@ -297,3 +297,44 @@ def test_personal_account_enriches_plan_suggestions_and_risk():
     assert "Respiratory care" in tags
     assert any(t in tags for t in ("Activity plan", "Mask upgrade"))
     assert len(plan["personal_suggestions"]) <= 5
+
+
+def test_fetch_weather_falls_back_to_metno(monkeypatch):
+    def fake_get(url, params=None, headers=None, timeout=8):
+        if "open-meteo.com" in url:
+            raise providers.UpstreamError("HTTP 429", status=429)
+        return {
+            "properties": {
+                "timeseries": [{
+                    "time": "2026-11-28T06:30:00Z",
+                    "data": {
+                        "instant": {
+                            "details": {
+                                "air_temperature": 22.4,
+                                "relative_humidity": 58.0,
+                                "wind_speed": 1.5,
+                                "cloud_area_fraction": 12.0,
+                            }
+                        },
+                        "next_1_hours": {
+                            "summary": {"symbol_code": "clearsky_day"},
+                            "details": {"precipitation_amount": 0.0},
+                        },
+                    },
+                }]
+            }
+        }
+
+    monkeypatch.setattr(providers.net, "get_json", fake_get)
+    w = providers.fetch_weather(28.6139, 77.2090)
+    assert w is not None
+    assert w["temp_c"] == 22.4
+    assert w["humidity"] == 58.0
+    assert w["wind_kmh"] == 5.4
+    assert w["stagnant"] is True
+    assert w["sky"] == "sunny"
+    assert w["condition"] == "Sunny day"
+
+    # Both upstream weather providers down still degrades cleanly to None
+    monkeypatch.setattr(providers.net, "get_json", lambda *a, **k: (_ for _ in ()).throw(providers.UpstreamError("down")))
+    assert providers.fetch_weather(28.6139, 77.2090) is None
