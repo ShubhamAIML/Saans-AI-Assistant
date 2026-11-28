@@ -345,14 +345,10 @@ def _fetch_metno_weather(lat: float, lon: float) -> dict | None:
 
 
 def fetch_weather(lat: float, lon: float) -> dict | None:
-    """Context only (wind/humidity/sky decide dispersion & visual atmosphere). Failure is non-fatal."""
     """Context only (wind/humidity/sky decide dispersion & visual atmosphere). Falls back to MET Norway."""
     try:
         d = net.get_json(OM_WEATHER, params={
             "latitude": f"{lat:.4f}", "longitude": f"{lon:.4f}", "timezone": "Asia/Kolkata",
-            "current": "temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code,is_day,cloud_cover,precipitation"})
-    except UpstreamError:
-        return None
             "current": "temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code,is_day,cloud_cover,precipitation"},
             timeout=10)
     except UpstreamError as exc:
@@ -361,7 +357,6 @@ def fetch_weather(lat: float, lon: float) -> dict | None:
     c = d.get("current") or {}
     t, h, w = _to_float(c.get("temperature_2m")), _to_float(c.get("relative_humidity_2m")), _to_float(c.get("wind_speed_10m"))
     if t is None and h is None and w is None:
-        return None
         return _fetch_metno_weather(lat, lon)
     wcode = c.get("weather_code")
     is_day = c.get("is_day")
