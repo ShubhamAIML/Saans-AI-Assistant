@@ -1501,7 +1501,6 @@ legend { font-size: .78rem; text-transform: uppercase; letter-spacing: 0.05em; f
 
 /* ------------------------------------------------------------------ other views */
 .page { max-width: var(--max); margin: 0 auto; padding: 2.5rem var(--gutter) 3rem; }
-.page-title { font-size: clamp(2.2rem, 5vw, 3.4rem); outline: none; letter-spacing: -0.025em; }
 .page-title { font-size: clamp(2.1rem, 4.8vw, 3.2rem); outline: none; letter-spacing: -0.025em; }
 .prose h2 { font-size: var(--step-2); margin: 2rem 0 .6rem; }
 .prose ul { list-style: disc; padding-left: 1.2rem; display: grid; gap: .35rem; max-width: 68ch; }
@@ -2228,10 +2227,6 @@ legend { font-size: .78rem; text-transform: uppercase; letter-spacing: 0.05em; f
   .chat-floating { right: .85rem; bottom: .85rem; }
   .chat-drawer { width: calc(100vw - 1.5rem); max-height: calc(100dvh - 5.75rem); }
   .toast { width: 100%; }
-  .top { gap: .5rem .75rem; padding: .5rem var(--gutter); }
-  .brand-name { font-size: var(--step-1); }
-  .brand-sub { font-size: .56rem; max-width: 175px; overflow: hidden; text-overflow: ellipsis; }
-  .brand svg { width: 24px; height: 24px; }
   .top { gap: .42rem .5rem; padding: .44rem .65rem; }
   .brand { gap: .4rem; }
   .brand-name { font-size: 1.12rem; }
@@ -2239,21 +2234,12 @@ legend { font-size: .78rem; text-transform: uppercase; letter-spacing: 0.05em; f
   .brand svg { width: 22px; height: 22px; }
   .nav {
     order: 3; width: 100%; margin: 0; overflow-x: auto; scrollbar-width: none;
-    display: flex; justify-content: space-between; gap: .25rem;
-    padding: .2rem; border-radius: var(--radius-pill);
-    background: color-mix(in srgb, var(--surface) 70%, transparent);
     display: flex; justify-content: space-between; gap: .18rem;
     padding: .18rem; border-radius: var(--radius-pill);
     background: color-mix(in srgb, var(--surface) 74%, transparent);
     border: 1px solid var(--glass-border);
   }
   .nav::-webkit-scrollbar { display: none; }
-  .nav a { flex: 1 0 auto; text-align: center; white-space: nowrap; padding: .35rem .65rem; font-size: .8rem; }
-  .tools { margin-left: auto; gap: .35rem; flex-wrap: wrap; justify-content: flex-end; }
-  .user-name { max-width: 78px; }
-  .auth-login-btn { padding: .28rem .58rem; font-size: .75rem; }
-  .seg button { padding: .26rem .5rem; font-size: .75rem; }
-  .icon-btn { width: 32px; height: 32px; }
   .nav a { flex: 1 0 auto; text-align: center; white-space: nowrap; padding: .32rem .46rem; font-size: .73rem; }
   .tools { margin-left: auto; gap: .26rem; flex-wrap: nowrap; justify-content: flex-end; }
   .auth-bar { gap: .24rem; }
