@@ -734,18 +734,30 @@ function setLocationUpdating(on, message) {
   const hero = byId("hero");
   const ind = byId("loc-indicator");
   const indText = byId("loc-indicator-text");
+  const loader = byId("air-loader");
+  const loaderTitle = byId("air-loader-title");
+  const layoutEl = byId("main-layout");
   const geoText = byId("geo-text");
   const t = I18N[state.lang] || I18N.en;
 
   if (on) {
-    if (hero) hero.classList.add("is-updating");
+    if (hero) {
+      hero.classList.remove("is-revealed");
+      hero.classList.add("is-updating", "is-fetching");
+    }
+    if (layoutEl) layoutEl.hidden = true;
+    if (loader) {
+      if (loaderTitle && message) loaderTitle.textContent = message;
+      loader.hidden = false;
+    }
     if (ind) {
       if (indText && message) indText.textContent = message;
-      ind.hidden = false;
+      ind.hidden = true;
     }
     if (geoText) geoText.textContent = t.locating;
   } else {
-    if (hero) hero.classList.remove("is-updating");
+    if (hero) hero.classList.remove("is-updating", "is-fetching");
+    if (loader) loader.hidden = true;
     if (ind) ind.hidden = true;
     if (geoText) geoText.textContent = t.useLocation;
   }
@@ -782,7 +794,6 @@ function clearSkeleton() {
 async function load({ ai, message, refresh = true, background = false } = {}) {
   if (!state.loc) return;
   const layoutEl = byId("main-layout");
-  if (layoutEl && layoutEl.hidden && !background) layoutEl.hidden = false;
   const seq = ++state.seq;
   const rBtn = byId("refresh-btn");
   if ((refresh || background) && rBtn) {
@@ -791,9 +802,8 @@ async function load({ ai, message, refresh = true, background = false } = {}) {
   }
   if (!background) {
     setBusy(true, ai);
-    setLocationUpdating(true, message);
+    setLocationUpdating(true, message || I18N[state.lang]?.updating || "Fetching live air quality…");
     hideError();
-    showSkeleton();
   }
   try {
     const data = await post("/api/plan", { location: state.loc, profile: readProfile(), ai, refresh });
@@ -801,7 +811,6 @@ async function load({ ai, message, refresh = true, background = false } = {}) {
     if (ai) state.personal = true;
     const prevAqi = state.air?.current?.naqi?.value;
     Object.assign(state, { air: data.air, plan: data.plan, ai: data.ai, lastAirAt: Date.now() });
-    if (layoutEl) layoutEl.hidden = false;
     clearSkeleton();
     renderAll();
     if (!background && state.user && state.savedProfiles.length) {
@@ -867,16 +876,12 @@ function saveAqiHistory(air) {
 }
 
 function setupScrollReveal() {
-  const blocks = document.querySelectorAll(".block");
+  const blocks = document.querySelectorAll("#results .block:not([hidden])");
   if (!blocks.length) return;
-  if ("IntersectionObserver" in window) {
-    const io = new IntersectionObserver((entries) => {
-      entries.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("is-visible"); io.unobserve(e.target); } });
-    }, { threshold: 0.08, rootMargin: "0px 0px -40px 0px" });
-    blocks.forEach((b) => io.observe(b));
-  } else {
-    blocks.forEach((b) => b.classList.add("is-visible")); // fallback
-  }
+  blocks.forEach((b, idx) => {
+    b.style.setProperty("--reveal-d", `${Math.min(idx, 6) * 55}ms`);
+    b.classList.add("is-visible");
+  });
 }
 
 function renderPersonalSuggestions(plan) {
@@ -914,7 +919,15 @@ function renderPersonalSuggestions(plan) {
 
 function renderAll() {
   const { air, plan } = state;
+  const hero = byId("hero");
+  const loader = byId("air-loader");
   const layoutEl = byId("main-layout");
+  if (loader) loader.hidden = true;
+  if (hero) {
+    hero.classList.remove("is-fetching", "is-updating", "is-revealed");
+    void hero.offsetWidth;
+    hero.classList.add("is-revealed");
+  }
   if (layoutEl) layoutEl.hidden = false;
   for (const id of ["sec-email", "sec-verdicts", "sec-forecast", "sec-daily", "sec-indoor", "sec-sustain", "sec-trail"]) {
     const el = byId(id);
@@ -934,7 +947,7 @@ function renderAll() {
   renderSustain(plan);
   renderTrail(air, plan);
   document.title = `${air.location.name}: AQI ${air.current.naqi.value} (${air.current.naqi.category}) – Saans`;
-  // Trigger scroll-reveal on a slight delay so hidden→visible transition works
+  // Trigger smooth staggered reveal so every loaded section animates in cleanly
   requestAnimationFrame(() => requestAnimationFrame(setupScrollReveal));
 }
 
@@ -2444,8 +2457,31 @@ async function init() {
     applyLanguage(state.lang);
     if (state.plan) load({ ai: true, message: I18N[state.lang]?.updating || "Updating language…" });
   }));
-  window.addEventListener("hashchange", () => route(false));
+  window.addEventListener("hashchange", () => {
+    $(".top")?.classList.remove("is-hidden");
+    route(false);
+  });
   route(true);
+
+  // Smart sticky header: hide when scrolling down, show immediately when scrolling up
+  let lastScrollY = window.scrollY || 0;
+  window.addEventListener("scroll", () => {
+    const topEl = $(".top");
+    if (!topEl) return;
+    const y = window.scrollY || 0;
+    if (y <= 20) {
+      topEl.classList.remove("is-hidden");
+      lastScrollY = y;
+      return;
+    }
+    if (Math.abs(y - lastScrollY) < 8) return;
+    if (y > lastScrollY && y > 84) {
+      topEl.classList.add("is-hidden");
+    } else if (y < lastScrollY) {
+      topEl.classList.remove("is-hidden");
+    }
+    lastScrollY = y;
+  }, { passive: true });
 
   try { state.cfg = await api("/api/config"); }
   catch (e) { showError("Saans couldn't start", e.message, () => location.reload()); byId("verdict").textContent = "Can't reach the server."; return; }
