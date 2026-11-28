@@ -2471,7 +2471,7 @@ legend { font-size: .78rem; text-transform: uppercase; letter-spacing: 0.05em; f
   .hero-text, .hero-visual { display: contents; }
   .loc-indicator { position: static; order: 0; margin: 0 auto .25rem; }
   .where { order: 1; width: 100%; justify-content: center; margin-bottom: .15rem; gap: .55rem; }
-  .hero-profile-switcher { order: 1; width: 100%; margin: .1rem auto .2rem; }
+  .hero-profile-switcher { order: -1; width: 100%; margin: 0 0 -.35rem; }
   .loc-meta { order: 2; justify-content: center; margin: .15rem auto .25rem; }
   #selected-city { justify-content: center; }
   #alert-banner { order: 2; margin: .1rem auto .25rem; width: 100%; }
