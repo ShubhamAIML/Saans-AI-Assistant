@@ -8,6 +8,7 @@ ProviderError - nothing here ever fabricates a value.
 from __future__ import annotations
 
 import datetime as dt
+import logging
 import math
 import statistics
 import time
@@ -18,6 +19,7 @@ from . import net
 from .cities import haversine_km
 from .errors import ProviderError, UpstreamError
 
+log = logging.getLogger("saans")
 IST = dt.timezone(dt.timedelta(hours=5, minutes=30))
 MAX_AGE = dt.timedelta(hours=4)          # older readings are NOT "live" -> rejected
 CAPS = {"pm25": 1500.0, "pm10": 3000.0}  # physically-implausible sensor glitches are dropped
@@ -26,6 +28,7 @@ OPENAQ_BASE = "https://api.openaq.org/v3"
 CPCB_URL = "https://api.data.gov.in/resource/3b01bcb8-0b14-4abf-b6f2-c1bfd384ba69"
 OM_AQ = "https://air-quality-api.open-meteo.com/v1/air-quality"
 OM_WEATHER = "https://api.open-meteo.com/v1/forecast"
+METNO_WEATHER = "https://api.met.no/weatherapi/locationforecast/2.0/compact"
 
 
 def utcnow() -> dt.datetime:
@@ -271,18 +274,95 @@ def _describe_weather(code, is_day, cloud_cover, precip) -> tuple[str | None, st
     return None, None
 
 
+def _map_metno_symbol(symbol_code: str, cloud_cover: float | None) -> tuple[str | None, str | None]:
+    sym = (symbol_code or "").lower()
+    is_night = "_night" in sym
+    if "thunder" in sym:
+        return "storm", "Thunderstorm"
+    if any(k in sym for k in ("rain", "sleet", "drizzle", "showers")):
+        return "rain", "Rainy"
+    if "snow" in sym:
+        return "cloudy", "Snowfall"
+    if "fog" in sym:
+        return "fog", "Foggy & misty"
+    if "partlycloudy" in sym or "fair" in sym:
+        return "partly_cloudy", "Partly cloudy"
+    if "cloudy" in sym:
+        return "cloudy", "Cloudy night" if is_night else "Cloudy day"
+    if "clearsky" in sym:
+        return ("clear_night", "Clear night") if is_night else ("sunny", "Sunny day")
+    if cloud_cover is not None:
+        if cloud_cover >= 75:
+            return "cloudy", "Cloudy night" if is_night else "Cloudy day"
+        if cloud_cover >= 25:
+            return "partly_cloudy", "Partly cloudy"
+        return ("clear_night", "Clear night") if is_night else ("sunny", "Sunny day")
+    return None, None
+
+
+def _fetch_metno_weather(lat: float, lon: float) -> dict | None:
+    """Fallback weather source (MET Norway Locationforecast 2.0, free/no-key, friendly to cloud IPs)."""
+    try:
+        d = net.get_json(
+            METNO_WEATHER,
+            params={"lat": f"{lat:.2f}", "lon": f"{lon:.2f}"},
+            headers={"User-Agent": "SaansAirAssistant/1.0 (https://saans-ai-assistant.onrender.com)"},
+            timeout=10,
+        )
+    except UpstreamError as exc:
+        log.warning("MET Norway weather fallback failed: %s", exc)
+        return None
+    series = ((d.get("properties") or {}).get("timeseries")) or []
+    if not series or not isinstance(series[0], dict):
+        return None
+    first = series[0]
+    data = first.get("data") or {}
+    details = ((data.get("instant") or {}).get("details")) or {}
+    t = _to_float(details.get("air_temperature"))
+    h = _to_float(details.get("relative_humidity"))
+    w_ms = _to_float(details.get("wind_speed"))
+    w = round(w_ms * 3.6, 1) if w_ms is not None else None
+    if t is None and h is None and w is None:
+        return None
+    cloud = _to_float(details.get("cloud_area_fraction"))
+    next1 = data.get("next_1_hours") or data.get("next_6_hours") or {}
+    sym = ((next1.get("summary") or {}).get("symbol_code")) or ""
+    precip = _to_float(((next1.get("details") or {}).get("precipitation_amount")))
+    sky, cond = _map_metno_symbol(sym, cloud)
+    return {
+        "temp_c": t,
+        "humidity": h,
+        "wind_kmh": w,
+        "stagnant": w is not None and w < 6,
+        "weather_code": None,
+        "is_day": None if not sym else ("_night" not in sym.lower()),
+        "cloud_cover": cloud,
+        "precipitation_mm": precip,
+        "sky": sky,
+        "condition": cond,
+        "observed_at": first.get("time"),
+    }
+
+
 def fetch_weather(lat: float, lon: float) -> dict | None:
     """Context only (wind/humidity/sky decide dispersion & visual atmosphere). Failure is non-fatal."""
+    """Context only (wind/humidity/sky decide dispersion & visual atmosphere). Falls back to MET Norway."""
     try:
         d = net.get_json(OM_WEATHER, params={
             "latitude": f"{lat:.4f}", "longitude": f"{lon:.4f}", "timezone": "Asia/Kolkata",
             "current": "temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code,is_day,cloud_cover,precipitation"})
     except UpstreamError:
         return None
+            "current": "temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code,is_day,cloud_cover,precipitation"},
+            timeout=10)
+    except UpstreamError as exc:
+        log.warning("Open-Meteo weather failed (%s) — trying MET Norway fallback", exc)
+        return _fetch_metno_weather(lat, lon)
     c = d.get("current") or {}
     t, h, w = _to_float(c.get("temperature_2m")), _to_float(c.get("relative_humidity_2m")), _to_float(c.get("wind_speed_10m"))
     if t is None and h is None and w is None:
         return None
+        return _fetch_metno_weather(lat, lon)
     wcode = c.get("weather_code")
     is_day = c.get("is_day")
     cloud = _to_float(c.get("cloud_cover"))
