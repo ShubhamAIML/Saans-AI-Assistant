@@ -8,12 +8,12 @@
   <meta name="theme-color" content="#E7ECEE">
   <link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
   <link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}" type="image/svg+xml">
-  <script src="{{ url_for('static', filename='js/theme.js', v='36') }}"></script>
+  <script src="{{ url_for('static', filename='js/theme.js', v='37') }}"></script>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;600&family=Young+Serif&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css', v='36') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css', v='37') }}">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -647,33 +647,115 @@
   </section>
 
   <!-- ============================ ABOUT ============================ -->
-  <section id="view-about" class="view page prose" aria-labelledby="h-about" hidden>
-    <h1 id="h-about" class="page-title" tabindex="-1">Data and method</h1>
-    <p class="lede">Saans only shows numbers it fetched. If no live source answers, it says so instead of guessing.</p>
+  <section id="view-about" class="view page about-page" aria-labelledby="h-about" hidden>
+    <header class="about-hero">
+      <div class="about-hero-copy">
+        <span class="about-kicker">Saans · Smart Air Analytics &amp; Notification System</span>
+        <h1 id="h-about" class="page-title" tabindex="-1">Data and method</h1>
+        <p class="lede">Saans only displays real environmental telemetry fetched from live monitoring networks and calibrated atmospheric models. If no source responds, it says so honestly instead of guessing.</p>
+      </div>
+      <div class="about-pills" aria-label="System highlights">
+        <span class="about-pill"><strong>154</strong> Indian cities</span>
+        <span class="about-pill"><strong>4h</strong> freshness cutoff</span>
+        <span class="about-pill"><strong>0.4×–3×</strong> bias scaling</span>
+        <span class="about-pill"><strong>CPCB</strong> India NAQI</span>
+      </div>
+    </header>
 
-    <h2>Sources</h2>
-    <ul id="sources" class="sources"></ul>
+    <section class="panel dev-card" aria-labelledby="h-dev">
+      <div class="dev-avatar" aria-hidden="true">SK</div>
+      <div class="dev-info">
+        <span class="dev-role-tag">Created &amp; Engineered by · PromptWars Challenge 6</span>
+        <h2 id="h-dev" class="dev-name">Shubham Kumar</h2>
+        <p class="dev-bio">AI/ML &amp; Full-Stack Developer behind <strong>Saans (Smart Air Analytics &amp; Notification System)</strong> — combining live Indian ground-monitor pipelines, MET Norway weather fallback, deterministic safety math, and guardrailed Gemini AI.</p>
+        <div class="dev-links">
+          <a class="dev-link is-portfolio" href="https://portfolio-mxx7.onrender.com/" target="_blank" rel="noopener noreferrer">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10Z"/></svg>
+            <span>Portfolio</span>
+          </a>
+          <a class="dev-link is-github" href="https://github.com/ShubhamAIML" target="_blank" rel="noopener noreferrer">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5A11.5 11.5 0 0 0 .5 12c0 5.08 3.29 9.38 7.86 10.9.58.1.79-.25.79-.56v-2.16c-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.2 1.77 1.2 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.56-.29-5.25-1.28-5.25-5.7 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.47.11-3.06 0 0 .97-.31 3.18 1.18a11 11 0 0 1 5.8 0c2.2-1.49 3.17-1.18 3.17-1.18.64 1.59.24 2.77.12 3.06.74.81 1.19 1.84 1.19 3.1 0 4.43-2.7 5.4-5.27 5.69.42.36.79 1.07.79 2.15v3.19c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12 11.5 11.5 0 0 0 12 .5Z"/></svg>
+            <span>GitHub</span>
+          </a>
+          <a class="dev-link is-linkedin" href="https://www.linkedin.com/in/shubham-kumar-016b6816b/" target="_blank" rel="noopener noreferrer">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77Z"/></svg>
+            <span>LinkedIn</span>
+          </a>
+        </div>
+      </div>
+    </section>
 
-    <h2>How the index is calculated</h2>
-    <p>Saans uses India's National Air Quality Index scale: it converts PM2.5 and PM10 to sub-indices with the CPCB breakpoints and reports the worse one. Official CPCB values use 24-hour averages; Saans applies the same scale to the latest reading, so treat it as a live index.</p>
+    <section class="panel about-section" aria-labelledby="h-sources">
+      <div class="about-sec-head">
+        <h2 id="h-sources">Live connected sources &amp; services</h2>
+        <span class="fine">Real-time status from server configuration</span>
+      </div>
+      <ul id="sources" class="sources sources-grid"></ul>
+    </section>
 
-    <h2>Measured versus modelled</h2>
-    <p>Current values come from ground monitors whenever a fresh reading (under 4 hours old) exists. Otherwise Saans falls back to the Copernicus CAMS model and labels every number as a model estimate. Forecast hours are always model output. When a live monitor disagrees with the model right now, the forecast is scaled by that ratio (between 0.4× and 3×) so it does not under-read smog peaks.</p>
+    <section class="panel about-section" aria-labelledby="h-pipeline">
+      <div class="about-sec-head">
+        <h2 id="h-pipeline">How data flows in Saans</h2>
+        <span class="fine">Measured ground truth first, calibrated forecast second</span>
+      </div>
+      <div class="pipeline-grid">
+        <article class="pipe-step">
+          <span class="pipe-num">01</span>
+          <h3>Ground Monitors</h3>
+          <p>Queries OpenAQ v3 (~30 km box median) and CPCB real-time stations via data.gov.in. Readings older than 4 hours or glitch spikes are discarded.</p>
+        </article>
+        <article class="pipe-step">
+          <span class="pipe-num">02</span>
+          <h3>Bias-Scaled Forecast</h3>
+          <p>Copernicus CAMS supplies 36-hour forecasts and trace gases (NO₂, O₃, SO₂, CO). Forecast hours scale by 0.4×–3× to match live stations.</p>
+        </article>
+        <article class="pipe-step">
+          <span class="pipe-num">03</span>
+          <h3>Weather &amp; Dispersion</h3>
+          <p>Fetches temperature, humidity, wind speed, and sky state from Open-Meteo with automatic MET Norway fallback when cloud IPs rate-limit.</p>
+        </article>
+        <article class="pipe-step">
+          <span class="pipe-num">04</span>
+          <h3>Engine + Guardrailed AI</h3>
+          <p>Python rule engine calculates every AQI score, 2h clean window, CADR, and CO₂ saving; Gemini only rewrites advice &amp; answers Ask Saans chat.</p>
+        </article>
+      </div>
+    </section>
 
-    <h2>What the AI does and does not do</h2>
-    <p>The rule engine computes every number, go/limit/avoid verdict, best-time window, purifier size and CO₂ figure. Gemini rewrites the wording, adds the reasons in your language, and answers follow-up questions from the same facts. If Gemini is unavailable you still get the full rule-based plan.</p>
+    <div class="about-grid">
+      <article class="panel about-card">
+        <h2>India NAQI &amp; live index scale</h2>
+        <p>Saans uses India's National Air Quality Index (CPCB breakpoints) across PM2.5 and PM10 and reports whichever sub-index is worse.</p>
+        <p class="about-sub">Official CPCB bulletins aggregate 24-hour averages; Saans applies the same scale to the latest validated hourly reading so you see what you are breathing right now, labelled clearly as <strong>Measured</strong> or <strong>Model estimate</strong>.</p>
+      </article>
 
-    <h2>Rules of thumb used</h2>
-    <ul>
-      <li>Cigarette equivalent: 22 µg/m³ of PM2.5 over 24 hours is roughly one cigarette a day (Berkeley Earth estimate).</li>
-      <li>WHO 2021 guideline for PM2.5: 15 µg/m³ over 24 hours. India's standard: 60 µg/m³.</li>
-      <li>Purifier size: about 5 air changes per hour on smog days, so required CADR ≈ room volume (cu ft) × 5 ÷ 60 CFM.</li>
-      <li>Children, older adults, pregnancy and heart or lung conditions are treated one AQI band worse.</li>
-      <li>CO₂ per passenger-km values are indicative averages, not audited figures.</li>
-    </ul>
+      <article class="panel about-card">
+        <h2>Exposure &amp; safety benchmarks</h2>
+        <ul class="about-list">
+          <li><strong>Personal thresholds:</strong> Children, seniors, pregnancy, and asthma/COPD/heart profiles tighten verdicts by one AQI band.</li>
+          <li><strong>Cigarette equivalent:</strong> ~22 µg/m³ of PM2.5 over 24 hours ≈ 1 cigarette/day (Berkeley Earth rule of thumb).</li>
+          <li><strong>Reference guidelines:</strong> WHO 2021 24h PM2.5 guideline is <strong>15 µg/m³</strong>; India's NAAQS standard is <strong>60 µg/m³</strong>.</li>
+        </ul>
+      </article>
 
-    <h2>Limits</h2>
-    <p>Saans is general guidance, not medical advice. Monitor coverage varies by city, and unvalidated live data can be revised later. Your household details are never stored.</p>
+      <article class="panel about-card">
+        <h2>Indoor air &amp; commute math</h2>
+        <ul class="about-list">
+          <li><strong>Purifier sizing:</strong> Targets 5 air changes per hour on polluted days: required CADR ≈ room volume (cu ft) × 5 ÷ 60 CFM.</li>
+          <li><strong>Local environment:</strong> Adjusts tips for road/traffic dust, ground vs high floors, desert coolers, and sealed AC rooms.</li>
+          <li><strong>Commute CO₂:</strong> Weekly kg estimates across car, motorbike, bus, metro, cycle, and WFH use indicative emission factors.</li>
+        </ul>
+      </article>
+
+      <article class="panel about-card">
+        <h2>Privacy, security &amp; honest limits</h2>
+        <ul class="about-list">
+          <li><strong>Guest vs signed-in:</strong> Guest household sliders stay in memory and are never stored. Google Sign-In saves only your chosen profile &amp; automated email rules to your Google Sheet.</li>
+          <li><strong>Zero prompt leakage:</strong> Strict CSP, text-only DOM rendering, and AI numeric guardrails prevent hallucinated AQI numbers.</li>
+          <li><strong>Disclaimer:</strong> Saans provides environmental planning guidance, not medical advice.</li>
+        </ul>
+      </article>
+    </div>
   </section>
 </main>
 
@@ -735,6 +817,6 @@
 
 <div id="toast" class="sr-only" role="status" aria-live="polite"></div>
 <div id="toast-region" class="toast-region" aria-live="polite" aria-atomic="true"></div>
-<script type="module" src="{{ url_for('static', filename='js/app.js', v='36') }}"></script>
+<script type="module" src="{{ url_for('static', filename='js/app.js', v='37') }}"></script>
 </body>
 </html>
