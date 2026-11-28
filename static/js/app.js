@@ -2289,8 +2289,6 @@ function pickCity(id) {
   load({ ai: state.personal, message: `${t.updating}` });
 }
 function renderSources() {
-  const sv = state.cfg.services;
-  const row = (name, text, on) => h("li", {}, h("b", { text: name }), h("span", { class: "state", text: on === true ? "connected" : on === false ? "key not set" : "" }), h("p", { text }));
   const sv = state.cfg?.services || {};
   const gg = state.cfg?.google || {};
   const row = (name, text, on, onLabel = "connected") => h("li", {},
@@ -2299,10 +2297,6 @@ function renderSources() {
       h("span", { class: `state${on === true ? " is-on" : ""}`, text: on === true ? onLabel : on === false ? "key not set" : "" })),
     h("p", { text }));
   fill(byId("sources"),
-    row("OpenAQ ground monitors", "Aggregates CPCB and partner reference monitors. Tried first for current PM2.5 and PM10. Needs a free API key.", sv.openaq),
-    row("CPCB real-time AQI via data.gov.in", "Official station averages for Indian cities. Used if OpenAQ has nothing fresh. Needs a free data.gov.in key.", sv.cpcb),
-    row("Open-Meteo with Copernicus CAMS", "Atmospheric model: hourly forecast, NO₂, O₃ and a labelled fallback for current values. No key needed.", true),
-    row("Google Gemini", "Writes the explanations, translations and chat answers from the engine's facts.", sv.gemini));
     row("OpenAQ ground monitors", "Aggregates CPCB and partner reference monitors (~30 km radius). Tried first for live PM2.5 and PM10.", sv.openaq),
     row("CPCB real-time AQI via data.gov.in", "Official Indian monitoring station averages. Used automatically if OpenAQ has no fresh reading.", sv.cpcb),
     row("Open-Meteo CAMS + MET Norway Weather", "Atmospheric model for 36-hour PM2.5 forecast, gases (NO₂, O₃, SO₂, CO), plus resilient weather telemetry.", true, "always on"),
@@ -2519,13 +2513,6 @@ async function init() {
             }
           },
         });
-        const btnOpts = {
-          type: "standard",
-          theme: document.documentElement.dataset.theme === "dark" ? "filled_black" : "outline",
-          size: "medium",
-          shape: "pill",
-          text: "signin_with",
-        };
         const isMobile = window.matchMedia("(max-width: 640px)").matches;
         const themeVal = document.documentElement.dataset.theme === "dark" ? "filled_black" : "outline";
         const btnOpts = isMobile
@@ -2535,7 +2522,6 @@ async function init() {
         window.google.accounts.id.renderButton(gWrap, btnOpts);
         if (pgWrap) {
           fill(pgWrap);
-          window.google.accounts.id.renderButton(pgWrap, { ...btnOpts, size: "large" });
           window.google.accounts.id.renderButton(pgWrap, {
             type: "standard", theme: themeVal, size: "large", shape: "pill", text: "signin_with",
           });
