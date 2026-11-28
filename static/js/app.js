@@ -1391,13 +1391,17 @@ function renderSavedProfiles() {
 
   if (!guestBox || !authPanel) return;
 
+  const savedBox = byId("saved-profiles-box");
   if (!state.user) {
+    if (savedBox) savedBox.hidden = false;
     guestBox.hidden = false;
     authPanel.hidden = true;
     return;
   }
   guestBox.hidden = true;
-  authPanel.hidden = !byId("sheet-msg")?.textContent;
+  const hasMsg = Boolean(byId("sheet-msg")?.textContent?.trim());
+  authPanel.hidden = !hasMsg;
+  if (savedBox) savedBox.hidden = !hasMsg;
 
   if (chipsEl) {
     if (!state.savedProfiles.length) {
@@ -1513,7 +1517,14 @@ function maybeApplyProfileForLocation(loc, air, forceApply = false) {
 function setSheetMsg(text, ok = true) {
   const el = byId("sheet-msg");
   const panel = byId("auth-profiles-panel");
-  if (panel && state.user) panel.hidden = !text;
+  const savedBox = byId("saved-profiles-box");
+  if (state.user) {
+    const hasMsg = Boolean(text && text.trim());
+    if (panel) panel.hidden = !hasMsg;
+    if (savedBox) savedBox.hidden = !hasMsg;
+  } else if (savedBox) {
+    savedBox.hidden = false;
+  }
   if (!el) return;
   el.textContent = text;
   el.className = `fine sheet-msg ${text ? (ok ? "is-ok" : "is-err") : ""}`;
